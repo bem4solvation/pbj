@@ -44,7 +44,7 @@ def test_formulations():
         """
         spheres = []
         print("Creating sphere meshes")
-        pqrpath = os.path.join(PBJ_PATH, "tests", "test.pqr")
+        pqrpath = os.path.join(PBJ_PATH, "tests", "spheres", "test_formulations.pqr")
         for mesh_dens in [0.85, 1.7, 3.4]:
             sphere = pbj.implicit_solvent.Simulation()
             sphere.add_solute(pqrpath, mesh_density=mesh_dens, mesh_generator="msms")
