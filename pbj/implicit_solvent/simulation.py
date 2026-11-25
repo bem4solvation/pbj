@@ -118,6 +118,9 @@ class Simulation:
         self.gmres_restart = 1000
         self.gmres_max_iterations = 1000
 
+        self.isosurface_grid_spacing = 25j
+        self.isosurface_grid_width = 10
+
         self._ep_ex = 80.0
         self.ep_stern = 80.0
         self._kappa = 0.125
@@ -1188,6 +1191,36 @@ class Simulation:
 
             solute.results["phi_ens"] = phi_ens
 
+    def calculate_potential_volumetric(
+        self, units="mV", isosurface_potential=None, lookup_algorithm="kdtree"
+    ):
+
+        bboxes = np.array([solute.mesh.bounding_box for solute in self.solutes])
+        x_min, y_min, z_min = bboxes[:, :, 0].min(axis=0)
+        x_max, y_max, z_max = bboxes[:, :, 1].max(axis=0)
+        extension, ref = self.isosurface_grid_width, self.isosurface_grid_spacing
+        X, Y, Z = np.mgrid[
+            (x_min - extension) : (x_max + extension) : ref,
+            (y_min - extension) : (y_max + extension) : ref,
+            (z_min - extension) : (z_max + extension) : ref,
+        ]
+        coordinates = [X, Y, Z]
+        potential, _, _ = self.calculate_potential_solvent(
+            np.stack((X.ravel(), Y.ravel(), Z.ravel()), axis=1),
+            units=units,
+            lookup_algorithm=lookup_algorithm,
+        )
+        isosurface_potential_vals = (
+            coordinates,
+            potential,
+            isosurface_potential,
+        )
+        self.isosurface_grid = pv.StructuredGrid(X, Y, Z)
+        self.isosurface_grid.point_data["Potential"] = potential
+        print(f"max value: {np.max(potential)}, min value: {np.min(potential)}")
+
+        return isosurface_potential_vals
+
     def plot_surface_values(
         self,
         values="phi",
@@ -1278,29 +1311,12 @@ class Simulation:
         print(f"Plotting solutes {solutes_plot}")
 
         if isosurface_potential:
-            bboxes = np.array([solute.mesh.bounding_box for solute in self.solutes])
-            x_min, y_min, z_min = bboxes[:, :, 0].min(axis=0)
-            x_max, y_max, z_max = bboxes[:, :, 1].max(axis=0)
-            extension, ref = 10, 25j
-            X, Y, Z = np.mgrid[
-                (x_min - extension) : (x_max + extension) : ref,
-                (y_min - extension) : (y_max + extension) : ref,
-                (z_min - extension) : (z_max + extension) : ref,
-            ]
-            coordinates = [X, Y, Z]
-            potential, _, _ = self.calculate_potential_solvent(
-                np.stack((X.ravel(), Y.ravel(), Z.ravel()), axis=1),
+            isosurface_potential_vals = self.calculate_potential_volumetric(
+                self,
                 units=units,
+                isosurface_potential=isosurface_potential,
                 lookup_algorithm=lookup_algorithm,
             )
-            isosurface_potential_vals = (
-                coordinates,
-                potential,
-                isosurface_potential,
-            )
-            self.isosurface_grid = pv.StructuredGrid(X, Y, Z)
-            self.isosurface_grid.point_data["Potential"] = potential
-            print(f"max value: {np.max(potential)}, min value: {np.min(potential)}")
         else:
             isosurface_potential_vals = (None, None, None)
 
@@ -1497,16 +1513,11 @@ class Simulation:
                         solute.neumann_space, coefficients=d_phi
                     ),
                 )
-            if hasattr(self, "isosurface_grid"):
-                output_filename = (
-                    f"simulation_results_{timestamp}_phi_eval.vts"
-                    if not name
-                    else f"{name}_phi_eval.vts"
-                )
-                self.isosurface_grid.save(output_filename)
-
-            else:
-                print(
-                    "No isosurface grid was computed. To generate one, call plot_surface_values with isosurface_potential argument."
-                )
-                # calcularlo y guardarlo
+            if not (hasattr(self, "isosurface_grid")):
+                _ = self.calculate_potential_volumetric(self, units=units)
+            output_filename = (
+                f"simulation_results_{timestamp}_phi_eval.vts"
+                if not name
+                else f"{name}_phi_eval.vts"
+            )
+            self.isosurface_grid.save(output_filename)
