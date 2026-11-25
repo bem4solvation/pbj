@@ -190,7 +190,10 @@ def create_thickness_xyzr(mesh_xyzr_path, mesh_xyzr_thickness_path, thickness):
         line = line.split()
         if len(line) > 0:
             radii = float(line[-1])
-            thickness_radii = radii + thickness
+            if radii > 0:
+                thickness_radii = radii + thickness
+            else:
+                thickness_radii = radii
             line[-1] = str(thickness_radii)
             thickness_line = "\t".join(line) + "\n"
             thickness_file.write(thickness_line)

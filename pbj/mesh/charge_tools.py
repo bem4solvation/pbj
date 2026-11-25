@@ -136,27 +136,46 @@ def generate_tetgen_mesh_import_charges(solute):
     mesh_vert_path_thickness = os.path.join(
         mesh_dir, solute.solute_name + "_thickness.vert"
     )
-    generate_nanoshaper_mesh(
-        mesh_xyzr_path,
-        mesh_dir,
-        solute.solute_name,
-        solute.nanoshaper_grid_scale,
-        solute.mesh_probe_radius,
-        solute.save_mesh_build_files,
-        cavity_cutoff=solute.cavity_cutoff,
-        fill_cavities=solute.fill_cavities,
-    )
 
-    generate_nanoshaper_mesh(
-        mesh_xyzr_thickness_path,
-        mesh_dir,
-        solute.solute_name + "_thickness",
-        solute.nanoshaper_grid_scale / 2,
-        solute.mesh_probe_radius,
-        solute.save_mesh_build_files,
-        cavity_cutoff=solute.cavity_cutoff,
-        fill_cavities=solute.fill_cavities,
-    )
+    if solute.mesh_generator == "msms":
+        generate_msms_mesh(
+            mesh_xyzr_path,
+            mesh_dir,
+            solute.solute_name,
+            solute.mesh_density,
+            solute.mesh_probe_radius,
+        )
+
+        generate_msms_mesh(
+            mesh_xyzr_thickness_path,
+            mesh_dir,
+            solute.solute_name + "_thickness",
+            solute.mesh_density / 2,
+            solute.mesh_probe_radius,
+        )
+
+    elif solute.mesh_generator == "nanoshaper":
+        generate_nanoshaper_mesh(
+            mesh_xyzr_path,
+            mesh_dir,
+            solute.solute_name,
+            solute.nanoshaper_grid_scale,
+            solute.mesh_probe_radius,
+            solute.save_mesh_build_files,
+            cavity_cutoff=solute.cavity_cutoff,
+            fill_cavities=solute.fill_cavities,
+        )
+
+        generate_nanoshaper_mesh(
+            mesh_xyzr_thickness_path,
+            mesh_dir,
+            solute.solute_name + "_thickness",
+            solute.nanoshaper_grid_scale / 2,
+            solute.mesh_probe_radius,
+            solute.save_mesh_build_files,
+            cavity_cutoff=solute.cavity_cutoff,
+            fill_cavities=solute.fill_cavities,
+        )
 
     mesh_off_path = os.path.join(mesh_dir, solute.solute_name + ".off")
     mesh_thickness_off_path = os.path.join(

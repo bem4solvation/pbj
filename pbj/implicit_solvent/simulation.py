@@ -53,6 +53,8 @@ class Simulation:
             print_times (bool, optional): If True, displays execution times during major solver
                 phases. Defaults to False.
         """
+
+        # agregar cuadricula de isosuperfices, ancho, y delta x
         try:
             template_file = os.path.join(
                 os.path.dirname(__file__), "solutes_template.json"
@@ -1502,3 +1504,9 @@ class Simulation:
                     else f"{name}_phi_eval.vts"
                 )
                 self.isosurface_grid.save(output_filename)
+
+            else:
+                print(
+                    "No isosurface grid was computed. To generate one, call plot_surface_values with isosurface_potential argument."
+                )
+                # calcularlo y guardarlo

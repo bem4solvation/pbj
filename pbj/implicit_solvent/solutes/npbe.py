@@ -225,7 +225,10 @@ class NPBE(Solute):
         thickness_energy = (0.5 * constant) * dolfinx.fem.assemble_scalar(
             dolfinx.fem.form(KI * NL_E * ufl.Measure("dx", self.mesh_v))
         )
-        if np.abs(thickness_energy) == np.inf:
+        if np.abs(thickness_energy) == np.inf or np.isnan(thickness_energy):
+            print(
+                "Warning: Nonlinear thickness energy is NaN or Inf. Using Taylor expansion instead."
+            )
             # Taylor expansion of the energy terms
             expr_ufl_S = (
                 u_T
