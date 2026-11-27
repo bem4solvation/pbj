@@ -51,8 +51,10 @@ def check_cavity(mesh, fill_cavities=True, volume_cutoff=11.4):
     largest_mesh = mesh_split[largest_idx]
 
     idx_remove = set()
+    grids = []
     for i, comp in enumerate(mesh_split):
         if i == largest_idx:
+            grids.append(bempp_cl.api.Grid(comp.vertices.T, comp.faces.T))
             continue
         centroid = comp.centroid.reshape(1, 3)
         try:
@@ -64,22 +66,25 @@ def check_cavity(mesh, fill_cavities=True, volume_cutoff=11.4):
             idx_remove.add(i)
             print(
                 "Cavity index {:d} far off the largest mesh detected and removed with volume {:.2f}.".format(
-                    i, comp.volume
+                    i, abs(comp.volume)
                 )
             )
 
-        if abs(comp.volume) < volume_cutoff:
+        elif abs(comp.volume) < volume_cutoff and fill_cavities:
             idx_remove.add(i)
             print(
                 "Small inner cavity index {:d} detected and removed with volume {:.2f}.".format(
-                    i, comp.volume
+                    i, abs(comp.volume)
                 )
             )
 
-    removed_count = len(idx_remove)
-    print("{} cavities detected and removed.".format(removed_count))
+        else:
+            grids.append(bempp_cl.api.Grid(comp.vertices.T, comp.faces.T))
 
-    return bempp_cl.api.Grid(largest_mesh.vertices.T, largest_mesh.faces.T)
+    print("{} cavities detected and removed.".format(len(idx_remove)))
+    print("{} mesh surfaces retained.".format(len(grids)))
+
+    return grids[0] if len(grids) == 1 else grids
 
 
 def fix_mesh(mesh):

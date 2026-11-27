@@ -165,7 +165,7 @@ class Simulation:
         # reset solute
         if len(self.solutes) > 0:
             for solute in self.solutes:
-                solute.pb_formulation = value
+                solute.formulation_object = self.formulation_object
 
     @property
     def pb_formulation_preconditioning(self):

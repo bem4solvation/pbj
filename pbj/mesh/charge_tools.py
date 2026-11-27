@@ -14,6 +14,7 @@ from .mesh_tools import (
     fix_mesh,
     check_cavity,
 )
+import pbj.implicit_solvent.solutes as pbj_solutes
 
 
 def import_charges_from_pqr(pqr_path):
@@ -296,7 +297,11 @@ def generate_msms_mesh_import_charges(solute):
     grid = check_cavity(
         grid, fill_cavities=solute.fill_cavities, volume_cutoff=solute.cavity_cutoff
     )
-    if solute.mesh_generator == "msms":
+
+    if isinstance(grid, list) and isinstance(solute, pbj_solutes.LPBE_SLIC):
+        raise NotImplementedError("Cavities not available for LPBE SLIC simulation")
+
+    if solute.mesh_generator == "msms" and not isinstance(grid, list):
         grid = fix_mesh(grid)
 
     if solute.save_mesh_build_files:
