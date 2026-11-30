@@ -288,8 +288,8 @@ class Simulation:
         solvent_radius=1.4,
         mesh_generator="nanoshaper",
         external_mesh_file=None,
-        fill_cavities=True,
-        cavity_cutoff=60,
+        fill_cavities=True,  # False
+        cavity_cutoff=60,  # 0, #poner ep_cav, kappa_cav
         name=None,
         ep_in=4.0,
         **kwargs,
@@ -547,7 +547,7 @@ class Simulation:
 
                     self.formulation_object.lhs_inter_solute_interactions(
                         self, solute_target, solute_source
-                    )
+                    )  # aqui agregar cavidades
                     if i > j:
                         index_array = j
                     else:
@@ -1431,6 +1431,8 @@ class Simulation:
 
         log_print(f"simulation type: {self._solute_type}")
         log_print(f"formulation: {self.pb_formulation}")
+        log_print(f"preconditioning: {self.pb_formulation_preconditioning}")
+        log_print(f"preconditioning type: {self.pb_formulation_preconditioning_type}")
         log_print(f"force field: {self.force_field}")
         log_print("-" * 40)
 

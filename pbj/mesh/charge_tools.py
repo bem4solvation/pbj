@@ -389,7 +389,7 @@ def read_tinker_radius(filename, radius_keyword="solute", solute_radius_type="PB
     z = np.zeros(N)
     r = np.zeros(N)
 
-    atom_type = np.chararray(N, itemsize=10)
+    atom_type = np.empty(N, dtype="<U10")
 
     i = 0
     header = 0
@@ -427,9 +427,10 @@ def read_tinker_radius(filename, radius_keyword="solute", solute_radius_type="PB
 
             file_key = line[1]
 
-        print("Reading parameters from " + file_key)
-
     try:
+        basepath = os.path.split(file_xyz)[0]
+        file_key = os.path.join(basepath, file_key)
+        print("Reading parameters from " + file_key)
         key_file = open(file_key, "r")
     except OSError:
         raise ValueError("Cannot find file " + file_key)
@@ -460,14 +461,14 @@ def read_tinker_radius(filename, radius_keyword="solute", solute_radius_type="PB
     for i in range(N):
 
         if radius_keyword == "vdw":
-            r[i] = vdw_radii[atom_class[atom_type[i].decode()]]
+            r[i] = vdw_radii[atom_class[atom_type[i]]]
         elif radius_keyword == "solute":
             if solute_radius_type == "PB":
-                r[i] = solute_radii_PB[atom_type[i].decode()]
+                r[i] = solute_radii_PB[atom_type[i]]
             elif solute_radius_type == "DDCOSMO":
-                r[i] = solute_radii_DD[atom_type[i].decode()]
+                r[i] = solute_radii_DD[atom_type[i]]
             elif solute_radius_type == "GK":
-                r[i] = solute_radii_GK[atom_type[i].decode()]
+                r[i] = solute_radii_GK[atom_type[i]]
             else:
                 print(
                     "Unrecognized solute type radius. Choose between PB, DDCOSMO, and GK."
@@ -618,7 +619,7 @@ def load_tinker_multipoles_to_solute(solute):
     alpha = np.zeros((N, 3, 3))
     thole = np.zeros(N)
     mass = np.zeros(N)
-    atom_type = np.chararray(N, itemsize=10)
+    atom_type = np.empty(N, dtype="<U10")
     connections = np.empty(N, dtype=object)
     polar_group = -np.ones(N, dtype=np.int32)
     N_connections = 0
@@ -657,6 +658,8 @@ def load_tinker_multipoles_to_solute(solute):
             file_key = line[1]
 
     try:
+        basepath = os.path.split(file_xyz)[0]
+        file_key = os.path.join(basepath, file_key)
         file_k = open(file_key, "r").read().split("\n")
         print("Reading parameters from " + file_key)
     except OSError:
@@ -676,7 +679,7 @@ def load_tinker_multipoles_to_solute(solute):
             if line[0].lower() == "polarize":
                 polarizability[line[1]] = float(line[2])
                 thole_factor[line[1]] = float(line[3])
-                polar_group_list[line[1]] = np.chararray(len(line) - 4, itemsize=10)
+                polar_group_list[line[1]] = np.empty(len(line) - 4, dtype="<U10")
                 polar_group_list[line[1]][:] = line[4:]
 
             if line[0].lower() == "mpole-12-scale":
@@ -788,20 +791,20 @@ def load_tinker_multipoles_to_solute(solute):
     polar_group_counter = 0
     for i in range(N):
         #       Get polarizability
-        alpha[i, :, :] = np.identity(3) * polarizability[atom_type[i].decode()]
+        alpha[i, :, :] = np.identity(3) * polarizability[atom_type[i]]
 
         #       Get Thole factor
-        thole[i] = thole_factor[atom_type[i].decode()]
+        thole[i] = thole_factor[atom_type[i]]
 
         #       Get mass
-        mass[i] = atom_mass[atom_type[i].decode()]
+        mass[i] = atom_mass[atom_type[i]]
 
         #       Find atom polarization group
         if polar_group[i] == -1:
             #           Check with connections if there is a group member already assigned
             for j in connections[i]:
                 if (
-                    atom_type[j] in polar_group_list[atom_type[i].decode()][:]
+                    atom_type[j] in polar_group_list[atom_type[i]][:]
                     and polar_group[j] != -1
                 ):
                     if polar_group[i] == -1:
@@ -815,21 +818,19 @@ def load_tinker_multipoles_to_solute(solute):
 
             #           Now, assign group number to connections in the same group
             for j in connections[i]:
-                if atom_type[j] in polar_group_list[atom_type[i].decode()][:]:
+                if atom_type[j] in polar_group_list[atom_type[i]][:]:
                     if polar_group[j] == -1:
                         polar_group[j] = polar_group[i]
                     elif polar_group[j] != polar_group[i]:
                         print("double polarization group assigment here too!")
 
-        multipole = find_multipole(
-            multipole_list, connections, atom_type.decode(), pos, i, N
-        )
+        multipole = find_multipole(multipole_list, connections, atom_type, pos, i, N)
 
         #       Find local axis
         #       Find z defining atom (needs to be bonded)
         z_atom = -1
         for k in connections[i]:
-            neigh_type = atom_type[k].decode()
+            neigh_type = atom_type[k]
             if neigh_type == multipole[1]:
                 if z_atom == -1:
                     z_atom = k
@@ -839,7 +840,7 @@ def load_tinker_multipoles_to_solute(solute):
         x_atom = -1
 
         for k in connections[i]:
-            neigh_type = atom_type[k].decode()
+            neigh_type = atom_type[k]
             if neigh_type == multipole[2] and k != z_atom:
                 if x_atom == -1:
                     x_atom = k
@@ -848,7 +849,7 @@ def load_tinker_multipoles_to_solute(solute):
         if x_atom == -1:
             for k in connections[i]:
                 for ll in connections[k]:
-                    neigh_type = atom_type[ll].decode()
+                    neigh_type = atom_type[ll]
                     if neigh_type == multipole[2] and ll != i and ll != z_atom:
                         if x_atom == -1:
                             x_atom = ll

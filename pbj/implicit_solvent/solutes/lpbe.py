@@ -57,7 +57,7 @@ class LPBE(Solute):
         else:  # Generate mesh from given pdb or pqr, and import charges at the same time
 
             (
-                self.mesh,
+                meshes,
                 self.q,
                 self.x_q,
                 self.r_q,
@@ -67,10 +67,27 @@ class LPBE(Solute):
             ) = charge_tools.generate_msms_mesh_import_charges(self)
 
         # Setup Dirichlet and Neumann spaces to use, save these as object vars
-        dirichl_space = bempp.api.function_space(self.mesh, "P", 1)
-        neumann_space = dirichl_space
-        self.dirichl_space = dirichl_space
-        self.neumann_space = neumann_space
+        if isinstance(meshes, list):
+            self.cavities = {"dirichl_space": [], "neumann_space": [], "mesh": []}
+            self.dirichl_space = []
+            for index, mesh in enumerate(meshes):
+                if index == 0:
+                    self.mesh = mesh
+                    self.dirichl_space = bempp.api.function_space(self.mesh, "P", 1)
+                    self.neumann_space = self.dirichl_space
+                    continue
+                self.cavities["dirichl_space"].append(
+                    bempp.api.function_space(mesh, "P", 1)
+                )
+                self.cavities["mesh"].append(mesh)
+            self.cavities["neumann_space"] = self.cavities["dirichl_space"].copy()
+            # print("Cambio la formulacion")
+            self.formulation_object = "direct_cavities"
+        else:
+            # print("Si no se detectaron cavidades, avisar")
+            self.mesh = meshes
+            self.dirichl_space = bempp.api.function_space(self.mesh, "P", 1)
+            self.neumann_space = self.dirichl_space
 
     @property
     def stern_mesh_density(self):

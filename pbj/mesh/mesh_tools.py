@@ -45,15 +45,15 @@ def check_cavity(mesh, fill_cavities=True, volume_cutoff=11.4):
         print("No cavities detected in the mesh")
         return mesh
 
+    mesh_split = sorted(mesh_split, key=lambda m: abs(m.volume), reverse=True)
     volumes = [abs(m.volume) for m in mesh_split]
     print(["Mesh volumes detected: {:.2f}".format(v) for v in volumes])
-    largest_idx = int(np.argmax(volumes))
-    largest_mesh = mesh_split[largest_idx]
+    largest_mesh = mesh_split[0]
 
     idx_remove = set()
     grids = []
     for i, comp in enumerate(mesh_split):
-        if i == largest_idx:
+        if i == 0:
             grids.append(bempp_cl.api.Grid(comp.vertices.T, comp.faces.T))
             continue
         centroid = comp.centroid.reshape(1, 3)

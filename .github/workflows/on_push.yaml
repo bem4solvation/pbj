@@ -71,6 +71,12 @@ jobs:
         run: |
           python -m pytest -qq pbj/tests/test_formulations.py -s
 
+      - name: Run system test (Polarizable - AMOEBA)
+        if: always() 
+        shell: bash -el {0}
+        run: |
+          python -m pytest -qq pbj/tests/test_polarizable.py -s         
+
       - name: Run system test (NPBE)
         if: always() 
         shell: bash -el {0}
