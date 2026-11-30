@@ -22,9 +22,11 @@ jobs:
   test:
     name: Test on ubuntu-latest, Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
+    env:
+      UCX_TLS: tcp,sm,self
     strategy:
       matrix:
-        python-version: [3.7, 3.8, 3.9]
+        python-version: [3.7, 3.8, 3.9, 3.14]
 
     steps:
     - uses: actions/checkout@v2
