@@ -81,10 +81,14 @@ class LPBE(Solute):
                 )
                 self.cavities["mesh"].append(mesh)
             self.cavities["neumann_space"] = self.cavities["dirichl_space"].copy()
-            # print("Cambio la formulacion")
-            self.formulation_object = "direct_cavities"
+            print("Multiple cavities detected, using direct_cavities formulation")
+            self.formulation_object = getattr(pb_formulations, "direct_cavities", None)
+            if self.formulation_object is None:
+                raise AttributeError(
+                    "Formulation direct_cavities not found inside pb_formulations.lpbe"
+                )
         else:
-            # print("Si no se detectaron cavidades, avisar")
+            print("No cavities detected, using direct formulation")
             self.mesh = meshes
             self.dirichl_space = bempp.api.function_space(self.mesh, "P", 1)
             self.neumann_space = self.dirichl_space
