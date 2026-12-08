@@ -1354,10 +1354,28 @@ class Simulation:
         Returns:
             None
         """
-        info_keys_sim = ['force_field', 'formulation_object', 'gmres_tolerance', 'timings',
-                         'stern_object', 'operator_assembler', 'rhs_constructor', 'run_info']
-        info_key_solute = ['mesh_density', 'mesh_generator', 'fill_cavities', 'cavity_cutoff',
-                           'pqr_path', 'solute_name', 'timings', 'ep_in', 'ep_ex', 'kappa']
+        info_keys_sim = [
+            "force_field",
+            "formulation_object",
+            "gmres_tolerance",
+            "timings",
+            "stern_object",
+            "operator_assembler",
+            "rhs_constructor",
+            "run_info",
+        ]
+        info_key_solute = [
+            "mesh_density",
+            "mesh_generator",
+            "fill_cavities",
+            "cavity_cutoff",
+            "pqr_path",
+            "solute_name",
+            "timings",
+            "ep_in",
+            "ep_ex",
+            "kappa",
+        ]
         if save_log:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             log_filename = f"simulation_info_{timestamp}.log" if not name else name
@@ -1454,7 +1472,7 @@ class Simulation:
 
             res = solute.results
             for key, value in res.items():
-                if key == 'phir_charges':
+                if key == "phir_charges":
                     continue
                 log_print(f"{key}: {value}")
             log_print("-" * 40)

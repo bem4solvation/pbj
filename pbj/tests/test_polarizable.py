@@ -6,9 +6,11 @@ from pbj import PBJ_PATH
 # run with: python -m pytest -qq test_polarizable.py -s
 
 
-def richardson_extrapolation(e_coarse: float, e_fine: float, ratio: float, order: float = 1.0) -> float:
+def richardson_extrapolation(
+    e_coarse: float, e_fine: float, ratio: float, order: float = 1.0
+) -> float:
     """Extrapolate energy to h -> 0 from coarse and fine mesh values."""
-    return e_fine + (e_fine - e_coarse) / ((ratio ** order) - 1.0)
+    return e_fine + (e_fine - e_coarse) / ((ratio**order) - 1.0)
 
 
 def estimate_convergence_order(e0: float, e1: float, e2: float, ratio: float) -> float:
@@ -45,7 +47,7 @@ def test_single():
     mesh_densities = []
 
     ratio = np.sqrt(2)
-    order = 1.0  
+    order = 1.0
     solvation_value = -809.94  # reference value cooper2019 jcc paper
 
     with open("test_results_single_polarizable.txt", "w") as file:
@@ -71,8 +73,8 @@ def test_single():
             order=order,
         )
 
-        rel_error_energy = (
-            abs(energy_val_extrapolated - solvation_value) / abs(solvation_value)
+        rel_error_energy = abs(energy_val_extrapolated - solvation_value) / abs(
+            solvation_value
         )
 
         file.write(f"\nReference solvation energy (kcal/mol): {solvation_value:.4f}\n")
