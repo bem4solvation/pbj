@@ -1338,7 +1338,7 @@ class Simulation:
         )
         return None
 
-    def get_info(self, name=None, save_log=False):
+    def get_info(self, name=None, save_log=False, verbose=False):
         """Prints the configuration of the simulation and of each registered solute.
 
         Shows every public attribute of the simulation (excluding those related to solutes),
@@ -1354,7 +1354,10 @@ class Simulation:
         Returns:
             None
         """
-
+        info_keys_sim = ['force_field', 'formulation_object', 'gmres_tolerance', 'timings',
+                         'stern_object', 'operator_assembler', 'rhs_constructor', 'run_info']
+        info_key_solute = ['mesh_density', 'mesh_generator', 'fill_cavities', 'cavity_cutoff',
+                           'pqr_path', 'solute_name', 'timings', 'ep_in', 'ep_ex', 'kappa']
         if save_log:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             log_filename = f"simulation_info_{timestamp}.log" if not name else name
@@ -1374,12 +1377,17 @@ class Simulation:
         log_print(" Simulation ".center(40, "-"))
         for attr, value in vars(self).items():
             if not attr.startswith("_") and "solute" not in attr:
-                log_print(f"{attr}: {value}")
+                if verbose:
+                    log_print(f"{attr}: {value}")
+                elif attr in info_keys_sim and not verbose:
+                    log_print(f"{attr}: {value}")
 
         for index, solute in enumerate(self.solutes):
             log_print(f" Solute:{self.solutes_names[index]} ".center(40, "-"))
             for attr, value in vars(solute).items():
-                if "results" not in attr:
+                if verbose:
+                    log_print(f"{attr}: {value}")
+                elif attr in info_key_solute and not verbose:
                     log_print(f"{attr}: {value}")
             log_print("-" * 40)
 
@@ -1446,6 +1454,8 @@ class Simulation:
 
             res = solute.results
             for key, value in res.items():
+                if key == 'phir_charges':
+                    continue
                 log_print(f"{key}: {value}")
             log_print("-" * 40)
 

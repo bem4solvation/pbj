@@ -1,38 +1,35 @@
-# import sys
-# import os
-# sys.path.insert(0, os.path.abspath("../.."))
-import pbj
-
-# from inspect import getmembers, ismodule, isfunction
-import numpy as np
-from pbj import PBJ_PATH
 import os
+import numpy as np
+import pbj
+from pbj import PBJ_PATH
 
 # run with: python -m pytest -qq test_polarizable.py -s
 
 
+def richardson_extrapolation(e_coarse: float, e_fine: float, ratio: float, order: float = 1.0) -> float:
+    """Extrapolate energy to h -> 0 from coarse and fine mesh values."""
+    return e_fine + (e_fine - e_coarse) / ((ratio ** order) - 1.0)
+
+
+def estimate_convergence_order(e0: float, e1: float, e2: float, ratio: float) -> float:
+    """Estimate observed order p from three uniformly refined meshes (h0 > h1 > h2)."""
+    denom = abs(e1 - e2)
+    if denom == 0.0:
+        return np.nan
+    return np.log(abs(e0 - e1) / denom) / np.log(ratio)
+
+
 def test_single():
-
     def solutes():
-        """Generate a list of standard sphere solute meshes at powers-of-two densities.
-
-        Loads the ion_born pqr file (sphere radius 1, charge 1) file and generates
-        four distinct sphere meshes with exponentially increasing mesh densities (2, 4, 8, and 16) using
-        the MSMS generator.
-
-        Returns:
-            list of pbj.implicit_solvent.Solute: A list containing four initialized Solute
-                                                 mesh objects corresponding to the
-                                                 specified mesh densities.
-        """
         simulation_all = []
         print("Creating solute meshes")
         pqrpath = os.path.join(PBJ_PATH, "tests", "1pgb", "1pgb.xyz")
-        for mesh_dens in [2, 4]:
+        mesh_densities = [2.0, 2.0 * np.sqrt(2.0), 4.0]
+
+        for mesh_dens in mesh_densities:
             simulation = pbj.implicit_solvent.Simulation(
                 simulation_type="lpbe", force_field="amoeba"
             )
-
             simulation.add_solute(
                 pqrpath,
                 mesh_density=mesh_dens,
@@ -43,34 +40,47 @@ def test_single():
             simulation_all.append(simulation)
         return simulation_all
 
-    solutes = solutes()
+    simulations = solutes()
     energy_vals = []
-    file = open("test_results_single_polarizable.txt", "w")
-    for simulation in solutes:
-        simulation.calculate_solvation_energy()
-        energy_val = simulation.solutes[0].results["electrostatic_solvation_energy"]
-        energy_vals.append(energy_val)
-        file.write(
-            f"Mesh density: {simulation.solutes[0].mesh_density}, Solvation energy: {energy_val:.4f} \n"
+    mesh_densities = []
+
+    ratio = np.sqrt(2)
+    order = 1.0  
+    solvation_value = -809.94  # reference value cooper2019 jcc paper
+
+    with open("test_results_single_polarizable.txt", "w") as file:
+        for simulation in simulations:
+            simulation.calculate_solvation_energy()
+            energy_val = simulation.solutes[0].results["electrostatic_solvation_energy"]
+            mesh_dens = simulation.solutes[0].mesh_density
+            energy_vals.append(energy_val)
+            mesh_densities.append(mesh_dens)
+            print(f"Mesh density: {mesh_dens:.4f}, Solvation energy: {energy_val:.4f}")
+            file.write(
+                f"Mesh density: {mesh_dens:.4f}, Solvation energy: {energy_val:.4f}\n"
+            )
+
+        observed_order = estimate_convergence_order(
+            energy_vals[0], energy_vals[1], energy_vals[2], ratio
         )
 
-    solvation_value = -809.94  # reference value cooper2019 jcc paper
-    file.write(f"Reference solvation energy (kcal/mol): {float(solvation_value):.4f}\n")
-    # Calculate and print relative errors
-    energy_val_extrapolated = energy_vals[-1] + (energy_vals[-1] - energy_vals[-2]) / (
-        (2) ** 2 - 1
-    )
-    rel_error_energy = abs(energy_val_extrapolated - solvation_value) / abs(
-        solvation_value
-    )
+        energy_val_extrapolated = richardson_extrapolation(
+            e_coarse=energy_vals[-2],
+            e_fine=energy_vals[-1],
+            ratio=ratio,
+            order=order,
+        )
 
-    file.write(
-        f"\nExtrapolated solvation energy at r=2: {energy_val_extrapolated:.4f} kcal/mol\n"
-    )
-    file.write(
-        f"\nRelative error for solvation energy (extrapolated r=2): {rel_error_energy:.4e}\n"
-    )
+        rel_error_energy = (
+            abs(energy_val_extrapolated - solvation_value) / abs(solvation_value)
+        )
+
+        file.write(f"\nReference solvation energy (kcal/mol): {solvation_value:.4f}\n")
+        file.write(f"Observed convergence order p: {observed_order:.4f}\n")
+        file.write(
+            f"Extrapolated solvation energy (r={ratio:.4f}, p={order:.1f}): "
+            f"{energy_val_extrapolated:.4f} kcal/mol\n"
+        )
+        file.write(f"Relative error (extrapolated): {rel_error_energy:.4e}\n")
 
     np.testing.assert_allclose(energy_val_extrapolated, solvation_value, rtol=1e-2)
-
-    file.close()
